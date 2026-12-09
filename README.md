@@ -8,7 +8,7 @@ An open kit for making UGC-style video ads with AI. It has three parts:
 
 Made with [Flowith](https://flowith.io/?utm_source=github&utm_medium=readme&utm_campaign=ai-ugc-ad-kit&utm_content=intro). Every person here is AI-generated and fictional. **BENCHMILK**, the protein brand in the example, is fictional too.
 
-**Use it on Flowith:** the [AI UGC Ad template](https://flowith.io/community/p/ai-ugc-ad?utm_source=github&utm_medium=readme&utm_campaign=ai-ugc-ad-kit&utm_content=intro) turns your product photo into a short UGC ad with one of these characters. A first frame plus a 10-second clip costs about 708 credits.
+**Use it on Flowith:** the [AI UGC Ad template](https://flowith.io/community/ai-ugc-ad?utm_source=github&utm_medium=readme&utm_campaign=ai-ugc-ad-kit&utm_content=intro) turns your product photo into a short UGC ad with one of these characters. A first frame plus a 10-second clip costs about 708 credits.
 
 ![200 characters](docs/characters.jpg)
 
@@ -111,7 +111,7 @@ AI UGC 广告开源素材包，包括三部分：
 
 本素材包用 [Flowith](https://flowith.io/?utm_source=github&utm_medium=readme&utm_campaign=ai-ugc-ad-kit&utm_content=intro-zh) 制作。所有人物都是 AI 生成的虚构人物；示例里的蛋白粉品牌 BENCHMILK 也是虚构的。
 
-在 Flowith 上直接用：[社区模板「AI UGC 广告」](https://flowith.io/community/p/ai-ugc-ad?utm_source=github&utm_medium=readme&utm_campaign=ai-ugc-ad-kit&utm_content=intro-zh)。上传产品照片，就能用这些人物做一条 UGC 短广告；首帧加一段 10 秒视频约 708 积分。
+在 Flowith 上直接用：[社区模板「AI UGC 广告」](https://flowith.io/community/ai-ugc-ad?utm_source=github&utm_medium=readme&utm_campaign=ai-ugc-ad-kit&utm_content=intro-zh)。上传产品照片，就能用这些人物做一条 UGC 短广告；首帧加一段 10 秒视频约 708 积分。
 
 使用要求：
 - 每条广告都要标明「AI 生成」，叠加层自带标识，请勿去掉。

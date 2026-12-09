@@ -1,0 +1,78 @@
+{
+ "fps": 24,
+ "note": "Silent cut: only shots where his mouth is closed. No speech, natural sound only.",
+ "segments": [
+  {
+   "id": "c1",
+   "src": "media/muse/c1-pro-v1.mp4",
+   "in": 0.0,
+   "out": 5.0,
+   "gainDb": 10
+  },
+  {
+   "id": "c3",
+   "src": "media/muse/c3-v1.mp4",
+   "in": 1.0,
+   "out": 3.0,
+   "note": "shakes, then opens the cap; 'six shakes' (0.2-0.8) and 'look' (3.4) left out"
+  },
+  {
+   "id": "c4",
+   "src": "media/muse/c4-v1.mp4",
+   "in": 0.3,
+   "out": 3.4,
+   "note": "drinks and savours; speech starts at 3.5"
+  },
+  {
+   "id": "c5",
+   "src": "media/muse/c5-v1.mp4",
+   "in": 1.4,
+   "out": 3.15,
+   "hold": 3.0,
+   "holdBlur": true,
+   "note": "after 'the best part is-' (ends 1.34)"
+  }
+ ],
+ "audioFixes": [
+  {
+   "note": "rattle landed late; put it on the visible shakes",
+   "seg": "c3",
+   "type": "move",
+   "from": [
+    2.2,
+    3.15
+   ],
+   "to": 1.0,
+   "duckFrom": [
+    2.15,
+    3.2
+   ],
+   "duck": 0.12
+  },
+  {
+   "note": "timer beep made in code",
+   "seg": "c5",
+   "type": "beep",
+   "at": 1.45
+  },
+  {
+   "note": "hold ambience",
+   "seg": "c5",
+   "type": "holdAudio",
+   "from": [
+    3.15,
+    4.8
+   ]
+  },
+  {
+   "note": "C4: a closed-mouth 'mm' after drinking that speech recognition reads as 'okay'; keep the silent cut word-free",
+   "seg": "c4",
+   "type": "duck",
+   "range": [
+    2.1,
+    2.5
+   ],
+   "gain": 0.12
+  }
+ ]
+}

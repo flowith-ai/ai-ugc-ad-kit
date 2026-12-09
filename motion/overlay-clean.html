@@ -1,0 +1,71 @@
+<!doctype html>
+<!-- Clean UGC overlay: what a real creator post would carry, nothing more.
+     One hook line at the start, at most a couple of short native-style text lines, a plain end line,
+     and the small AI-generated label (required). No counters, timers, cards or buttons.
+     window.setup(data, {ratio, lang}) then window.renderAt(t) — a pure function of time. -->
+<html><head><meta charset="utf-8">
+<style>
+  @font-face { font-family: "Inter"; src: url("fonts/Inter.ttf"); font-weight: 100 900; }
+  @font-face { font-family: "Noto Sans SC"; src: url("fonts/NotoSansSC.ttf"); font-weight: 100 900; }
+  :root { --L: 58px; --M: 44px; --S: 30px; --plate: rgba(12,12,12,.62); }
+  html, body { margin: 0; background: transparent; overflow: hidden; }
+  body { font-family: "Inter", "Noto Sans SC", sans-serif; color: #fff; -webkit-font-smoothing: antialiased; }
+  body.r9x16 { width: 1080px; height: 1920px; }
+  body.r1x1 { width: 1080px; height: 1080px; }
+  body.r16x9 { width: 1920px; height: 1080px; }
+  .g { position: absolute; opacity: 0; will-change: opacity, transform; }
+  /* native text style: each line sits on its own rounded dark box, centred */
+  .txt { left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+  .txt .ln { background: var(--plate); border-radius: 12px; padding: 6px 18px 9px; font-weight: 500; line-height: 1.22; white-space: nowrap; }
+  #hook .ln { font-size: var(--L); }
+  #note .ln, #end .ln { font-size: var(--M); }
+  #end .ln.small { font-size: var(--S); font-weight: 400; }
+  #ai { font-size: var(--S); font-weight: 400; background: var(--plate); border-radius: 10px; padding: 4px 12px 6px; }
+  /* positions: text in the lower third, clear of the face and of the platform buttons */
+  body.r9x16 .txt { bottom: 480px; }
+  body.r9x16 #ai { left: 48px; top: 200px; }
+  body.r1x1 .txt { bottom: 90px; }
+  body.r1x1 #ai { left: 36px; top: 36px; }
+  body.r16x9 .txt { bottom: 110px; }
+  body.r16x9 #ai { left: 48px; top: 40px; }
+</style></head>
+<body>
+  <div id="ai" class="g"></div>
+  <div id="hook" class="g txt"></div>
+  <div id="note" class="g txt"></div>
+  <div id="end" class="g txt"></div>
+<script>
+const $ = s => document.querySelector(s);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const easeOut = x => 1 - Math.pow(1 - clamp(x), 3);
+// opacity envelope: quick fade in at t0, fade out before t1
+const env = (t, t0, t1, fi = 0.12, fo = 0.15) => t < t0 || t > t1 ? 0 : Math.min(clamp((t - t0) / fi), clamp((t1 - t) / fo));
+const lines = s => s.split('/').map(l => `<div class="ln">${l.trim()}</div>`).join('');
+let D, L;
+window.setup = async (data, opts) => {
+  D = data; L = opts.lang;
+  document.body.className = `r${opts.ratio} ${opts.lang}`;
+  $('#ai').textContent = data.strings[L].ai;
+  $('#hook').innerHTML = lines(data.hook[L]);
+  $('#end').innerHTML = lines(data.end[L]) + `<div class="ln small">${data.strings[L].disclosure}</div>`;
+  await document.fonts.load('500 58px Inter'); await document.fonts.load('500 58px "Noto Sans SC"', '组间休息');
+  await document.fonts.ready;
+};
+let lastNote = -2;
+window.renderAt = t => {
+  const show = (el, o, dy = 0) => { el.style.opacity = o.toFixed(3); el.style.transform = `translateY(${dy.toFixed(1)}px)`; };
+  const endT = D.end.t0;
+  show($('#ai'), t < endT ? clamp(t / 0.2) * 0.9 : 0.9 * (1 - clamp((t - endT) / 0.25)));
+  // hook: pops in as one piece (like typed text on a post), no word-by-word animation
+  const h = D.hook;
+  show($('#hook'), env(t, h.t0, h.t1), (1 - easeOut((t - h.t0) / 0.18)) * 10);
+  // short notes
+  let ni = -1; D.notes.forEach((n, i) => { if (t >= n.t0 && t <= n.t1) ni = i; });
+  const note = $('#note');
+  if (ni !== lastNote) { lastNote = ni; if (ni >= 0) note.innerHTML = lines(D.notes[ni][L]); }
+  show(note, ni >= 0 ? env(t, D.notes[ni].t0, D.notes[ni].t1) : 0, ni >= 0 ? (1 - easeOut((t - D.notes[ni].t0) / 0.18)) * 10 : 0);
+  // end line over the live picture (no freeze, no button)
+  show($('#end'), clamp((t - endT) / 0.25), (1 - easeOut((t - endT) / 0.25)) * 10);
+};
+</script>
+</body></html>

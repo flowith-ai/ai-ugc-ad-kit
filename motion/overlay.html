@@ -1,0 +1,272 @@
+<!doctype html>
+<!--
+  Overlay for AI UGC ads. Everything on screen is a pure function of time:
+  window.setup(data, {ratio, lang, hook}) once, then window.renderAt(t) for each frame.
+  The page is transparent; scripts/render.mjs screenshots it frame by frame and ffmpeg lays it over the film.
+  Design rules: 3 sizes only (L 88 / M 46 / S 30 px at 1080), weights 400/500 plus thin (200) big numbers,
+  one accent colour (timer ring, protein number, CTA), every text group on a dark plate (contrast >= 4.5:1).
+-->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "Inter"; src: url("fonts/Inter.ttf") format("truetype"); font-weight: 100 900; }
+  @font-face { font-family: "Noto Sans SC"; src: url("fonts/NotoSansSC.ttf") format("truetype"); font-weight: 100 900; }
+  :root {
+    --L: 88px; --M: 46px; --S: 30px;
+    --ink: #ffffff; --plate: rgba(12, 12, 12, 0.62); --accent: #ff6a13;
+    --font: "Inter", "Noto Sans SC", sans-serif;
+  }
+  html, body { margin: 0; background: transparent; overflow: hidden; }
+  body { font-family: var(--font); color: var(--ink); -webkit-font-smoothing: antialiased; }
+  body.zh { --font: "Inter", "Noto Sans SC", sans-serif; }
+  #stage { position: absolute; inset: 0; }
+  .g { position: absolute; opacity: 0; will-change: transform, opacity; }
+  .plate { background: var(--plate); border-radius: 22px; }
+
+  /* AI label */
+  #ai { font-size: var(--S); font-weight: 400; padding: 8px 18px; border-radius: 999px; background: var(--plate); opacity: .92; }
+
+  /* status slot: small label + big thin number */
+  #status { padding: 18px 26px 20px; text-align: right; min-width: 250px; }
+  #status .lab { font-size: var(--S); font-weight: 500; letter-spacing: .02em; opacity: .9; white-space: nowrap; }
+  #status .row { display: flex; align-items: center; justify-content: flex-end; gap: 18px; margin-top: 2px; }
+  #status .num { font-size: var(--L); font-weight: 200; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.01em; white-space: nowrap; }
+  #status .suf { font-size: var(--S); font-weight: 400; opacity: .85; align-self: flex-end; margin-bottom: 10px; }
+  #ring { width: 64px; height: 64px; display: none; }
+  #ring circle { fill: none; stroke-width: 7; }
+  #ring .bg { stroke: rgba(255,255,255,.22); }
+  #ring .fg { stroke: var(--accent); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
+
+  /* hook: big words on line plates */
+  #hook { text-align: center; }
+  #hook .line { font-size: var(--L); font-weight: 500; line-height: 1.24; letter-spacing: -.01em; }
+  #hook .txt { background: var(--plate); padding: 4px 22px; border-radius: 18px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  #hook .w { display: inline-block; }
+  #hook .line.zh { white-space: nowrap; }
+
+  /* content slot: captions / shake count / product card */
+  #cap { font-size: var(--M); font-weight: 500; line-height: 1.28; padding: 14px 24px 16px; max-width: 560px; }
+  #cap .w { display: inline-block; margin-right: .26em; transition: none; }
+  #count { font-size: var(--M); font-weight: 500; padding: 14px 24px 16px; white-space: nowrap; }
+  #count .n { display: inline-block; font-variant-numeric: tabular-nums; margin-right: .5em; }
+  #card { padding: 26px 30px 24px; width: 560px; box-sizing: border-box; }
+  #card .brand { font-size: var(--M); font-weight: 500; letter-spacing: .08em; }
+  #card .sub { font-size: var(--S); font-weight: 400; opacity: .85; margin-top: 4px; }
+  #card .stats { display: flex; justify-content: space-between; margin-top: 20px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,.25); }
+  #card .stat .v { font-size: var(--L); font-weight: 200; line-height: 1; white-space: nowrap; }
+  #card .stat .u { font-size: var(--S); font-weight: 400; margin-left: 6px; }
+  #card .stat::before { content: ''; display: block; width: 44px; height: 6px; border-radius: 3px; margin-bottom: 12px; background: transparent; }
+  #card .stat.hi::before { background: var(--accent); }  /* accent as a mark, not as text colour (contrast) */
+  #card .stat .k { font-size: var(--S); font-weight: 400; opacity: .85; margin-top: 6px; }
+  #card .per { font-size: var(--S); opacity: .7; margin-top: 12px; text-align: right; }
+
+  /* end card */
+  #endScrim { position: absolute; inset: 0; background: rgba(0,0,0,.35); opacity: 0; }
+  #end { text-align: center; padding: 44px 48px 40px; }
+  #end .brand { font-size: var(--L); font-weight: 500; letter-spacing: .06em; line-height: 1.05; }
+  #end .line { font-size: var(--M); font-weight: 400; margin-top: 18px; }
+  #end .cta { display: inline-block; font-size: var(--M); font-weight: 500; color: #111; background: var(--accent); border-radius: 999px; padding: 12px 34px 14px; margin-top: 30px; }
+  #end .disc { font-size: var(--S); font-weight: 500; margin-top: 26px; opacity: .95; }
+
+  /* ---- layouts ---- */
+  body.r9x16 #ai { left: 64px; top: 226px; }
+  body.r9x16 #status { right: 64px; top: 208px; }
+  body.r9x16 #hook { left: 64px; right: 64px; bottom: 480px; }
+  body.r9x16 #cap, body.r9x16 #count, body.r9x16 #card { left: 64px; bottom: 480px; }
+  body.r9x16 #end { left: 90px; right: 90px; top: 690px; }
+
+  body.r1x1 #ai { left: 36px; top: 36px; }
+  body.r1x1 #status { right: 36px; top: 28px; }
+  body.r1x1 #hook { left: 60px; right: 60px; bottom: 56px; }
+  body.r1x1 #cap, body.r1x1 #count, body.r1x1 #card { left: 36px; bottom: 56px; }
+  body.r1x1 #end { left: 70px; right: 70px; top: 250px; }
+
+  body.r16x9 #ai { left: 48px; bottom: 44px; }
+  body.r16x9 #status { left: 64px; top: 64px; text-align: left; }
+  body.r16x9 #status .row { justify-content: flex-start; }
+  body.r16x9 #hook { left: 40px; width: 600px; top: 380px; text-align: left; }
+  body.r16x9 #cap, body.r16x9 #count, body.r16x9 #card { left: 1312px; bottom: 420px; }
+  body.r16x9 #end { left: 560px; right: 560px; top: 250px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="endScrim"></div>
+  <div id="ai" class="g"></div>
+  <div id="status" class="g plate">
+    <div class="lab"></div>
+    <div class="row">
+      <svg id="ring" viewBox="0 0 64 64"><circle class="bg" cx="32" cy="32" r="27"/><circle class="fg" cx="32" cy="32" r="27"/></svg>
+      <div class="num"></div><div class="suf"></div>
+    </div>
+  </div>
+  <div id="hook" class="g"></div>
+  <div id="cap" class="g plate"></div>
+  <div id="count" class="g plate"></div>
+  <div id="card" class="g plate">
+    <div class="brand"></div><div class="sub"></div>
+    <div class="stats"></div><div class="per"></div>
+  </div>
+  <div id="end" class="g plate">
+    <div class="brand"></div><div class="line"></div><div class="cta"></div><div class="disc"></div>
+  </div>
+</div>
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const easeOut = x => 1 - Math.pow(1 - clamp(x), 3);
+const easeIn = x => Math.pow(clamp(x), 2);
+// fade/slide envelope for a group visible on [t0, t1]
+function env(t, t0, t1, inDur = 0.16, outDur = 0.14) {
+  if (t < t0 || t > t1 + outDur) return 0;
+  const a = easeOut((t - t0) / inDur);
+  const b = t > t1 ? 1 - easeIn((t - t1) / outDur) : 1;
+  return a * b;
+}
+function show(el, o, dx = 0, dy = 0, s = 1) {
+  el.style.opacity = o.toFixed(3);
+  el.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${s.toFixed(4)})`;
+}
+const mmss = s => { s = Math.max(0, Math.ceil(s - 1e-6)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+
+let D, O, T;
+window.setup = async (data, opts) => {
+  D = data; O = opts; T = data.strings[opts.lang];
+  document.body.className = `r${opts.ratio} ${opts.lang}`;
+  $('#ai').textContent = T.ai;
+  // hook words
+  const hookText = data.hooks[opts.hook][opts.lang];
+  // English flows word by word; Chinese is written as short phrases split by "/", one phrase per line, never broken
+  $('#hook').innerHTML = opts.lang === 'zh'
+    ? hookText.split('/').map(l => `<div class="line zh"><span class="txt"><span class="w">${l}</span></span></div>`).join('')
+    : hookText.split('/').map(l => `<div class="line"><span class="txt">${l.trim().split(' ').map(w => `<span class="w">${w}</span>`).join(' ')}</span></div>`).join('');  // "/" = forced line break
+  // card
+  $('#card .brand').textContent = T.brand; $('#card .sub').textContent = T.sub; $('#card .per').textContent = T.per;
+  $('#card .stats').innerHTML = T.stats.map((s, i) => `<div class="stat ${i === 0 ? 'hi' : ''}"><div class="v">${s[0]}${s[1] ? `<span class="u">${s[1]}</span>` : ''}</div><div class="k">${s[2]}</div></div>`).join('');
+  // end
+  $('#end .brand').textContent = T.brand; $('#end .line').textContent = T.endLine;
+  $('#end .cta').textContent = T.cta; $('#end .disc').textContent = T.disclosure;
+  // captions
+  window.CAPS = opts.lang === 'zh'
+    ? data.captionsZh.map(c => ({ t0: c.t0, t1: c.t1, html: `<span class="w">${c.text}</span>`, words: null }))
+    : data.captions.map(c => ({ t0: c.t0, t1: c.t1, words: c.w }));
+  await document.fonts.load('500 46px Inter'); await document.fonts.load('200 88px Inter');
+  await document.fonts.load('500 46px "Noto Sans SC"', '组间休息'); await document.fonts.ready;
+};
+
+let lastCap = -2, lastStatusKey = '';
+window.renderAt = (t) => {
+  const d = D;
+  const endT = d.end.t0;
+  // AI label: always on (fades in fast at start)
+  show($('#ai'), t < endT ? clamp(t / 0.2) * 0.92 : 0.92 * (1 - easeIn((t - endT) / 0.3)));
+
+  // ---- hook (C1) ----
+  const h = d.hook, hk = $('#hook');
+  const ho = env(t, h.t0, h.t1, 0.12, 0.18);
+  show(hk, ho);
+  hk.querySelectorAll('.w').forEach((w, i) => {
+    const k = easeOut((t - (h.t0 + i * h.step)) / 0.14);
+    w.style.opacity = k.toFixed(3);
+    w.style.transform = `translateY(${((1 - k) * 18).toFixed(1)}px) scale(${(0.92 + 0.08 * k).toFixed(3)})`;
+  });
+
+  // ---- status slot ----
+  const st = $('#status'), lab = $('.lab', st), num = $('.num', st), suf = $('.suf', st), ring = $('#ring');
+  let key, labTxt, numTxt, sufTxt = '', ringFrac = null, flash = 1, bump = 0;
+  if (t < d.reps.t1) {
+    const n = t < d.reps.at ? d.reps.from : d.reps.to;
+    labTxt = `${T.clock1} · ${T.set}`; numTxt = String(n); sufTxt = T.reps; key = 'rep' + n;
+    bump = t >= d.reps.at ? 1 - easeOut((t - d.reps.at) / 0.25) : 0;
+  } else if (t < d.rest.nextAt) {
+    // remaining rest time, with the cut "jumps" (time compressed by the edit — part of the joke)
+    let rem = d.rest.total, base = d.rest.start;
+    for (const [jt, jv] of d.rest.jumps) if (t >= jt) { rem = jv; base = jt; }
+    const running = t >= d.rest.start;
+    rem = running ? rem - (t - Math.max(base, d.rest.start)) : d.rest.total;
+    if (t >= d.rest.zeroAt) rem = 0;
+    labTxt = T.rest; numTxt = mmss(rem); ringFrac = clamp(rem / d.rest.total); key = 'rest';
+    for (const [jt] of d.rest.jumps) if (t >= jt && t < jt + 0.3) bump = 1 - easeOut((t - jt) / 0.3);
+    if (t >= d.rest.zeroAt) { const k = Math.floor((t - d.rest.zeroAt) / 0.13); flash = (k % 2 === 0 && k < 4) ? 1 : 0.25; }
+  } else if (d.reps2 && t >= d.reps2.t0) {
+    // optional: count the reps of the next set (used by the 30 s silent cut)
+    const done = d.reps2.beats.filter(b => t >= b);
+    const n = Math.max(1, done.length);
+    labTxt = `${T.clock2} · ${T.next}`; numTxt = String(n); sufTxt = T.reps; key = 'rep2-' + n;
+    const last = done.length ? done[done.length - 1] : d.reps2.t0;
+    bump = 1 - easeOut((t - last) / 0.25);
+  } else {
+    labTxt = T.clock2; numTxt = T.next; key = 'next';
+    bump = 1 - easeOut((t - d.rest.nextAt) / 0.3);
+  }
+  if (lab.textContent !== labTxt) lab.textContent = labTxt;
+  if (num.textContent !== numTxt) num.textContent = numTxt;
+  if (suf.textContent !== sufTxt) suf.textContent = sufTxt;
+  suf.style.display = sufTxt ? '' : 'none';
+  ring.style.display = ringFrac === null ? 'none' : 'block';
+  if (ringFrac !== null) {
+    const c = 2 * Math.PI * 27, fg = $('.fg', ring);
+    fg.style.strokeDasharray = `${c}`; fg.style.strokeDashoffset = `${(c * (1 - ringFrac)).toFixed(2)}`;
+  }
+  num.style.opacity = flash;
+  num.style.transform = `translateY(${(-bump * 10).toFixed(1)}px)`;
+  const so = t < endT ? clamp((t - 0.05) / 0.2) : 1 - easeIn((t - endT) / 0.25);
+  show(st, so);
+
+  // ---- captions ----
+  const cap = $('#cap');
+  let ci = -1;
+  CAPS.forEach((c, i) => { if (t >= c.t0 - 0.02 && t <= c.t1 + 0.14) ci = i; });
+  if (ci !== lastCap) {
+    lastCap = ci;
+    if (ci >= 0) {
+      const c = CAPS[ci];
+      cap.innerHTML = c.words ? c.words.map(w => `<span class="w">${w[1]}</span>`).join('') : c.html;
+    }
+  }
+  if (ci >= 0) {
+    const c = CAPS[ci];
+    const o = env(t, c.t0, c.t1, 0.10, 0.12);
+    show(cap, o, 0, (1 - easeOut((t - c.t0) / 0.14)) * 14);
+    if (c.words) cap.querySelectorAll('.w').forEach((el, i) => {
+      const wt = c.words[i][0], next = i + 1 < c.words.length ? c.words[i + 1][0] : c.t1;
+      const on = t >= wt - 0.03;
+      el.style.opacity = on ? '1' : '0.42';
+      const pop = on && t < next ? 1 - easeOut((t - wt) / 0.18) : 0;
+      el.style.transform = `scale(${(1 + 0.06 * pop).toFixed(3)})`;
+    });
+  } else show(cap, 0);
+
+  // ---- shake count (same slot) ----
+  const sh = d.shakes, cnt = $('#count');
+  const co = env(t, sh.t0, sh.t1, 0.12, 0.14);
+  show(cnt, co);
+  if (co > 0) {
+    let html = '';
+    sh.beats.forEach((bt, i) => {
+      const k = easeOut((t - bt) / 0.12);
+      if (t >= bt - 0.001) html += `<span class="n" style="opacity:${(0.35 + 0.65 * k).toFixed(2)};transform:translateY(${((1 - k) * 12).toFixed(1)}px) scale(${(1.25 - 0.25 * k).toFixed(3)})">${i + 1}</span>`;
+    });
+    if (cnt.innerHTML !== html) cnt.innerHTML = html || '&nbsp;';
+  }
+
+  // ---- product card ----
+  const cd = d.card, card = $('#card');
+  const ko = env(t, cd.t0, cd.t1, 0.22, 0.18);
+  show(card, ko, (1 - easeOut((t - cd.t0) / 0.26)) * -40, 0);
+  card.querySelectorAll('.stat').forEach((s, i) => {
+    const k = easeOut((t - (cd.statsAt + i * 0.12)) / 0.2);
+    s.style.opacity = k.toFixed(3); s.style.transform = `translateY(${((1 - k) * 16).toFixed(1)}px)`;
+  });
+
+  // ---- end card ----
+  const eo = clamp((t - endT) / 0.35);
+  $('#endScrim').style.opacity = (easeOut(eo)).toFixed(3);
+  show($('#end'), easeOut(eo), 0, (1 - easeOut(eo)) * 60);
+  const cta = $('#end .cta'); const ck = easeOut((t - endT - 0.35) / 0.25);
+  cta.style.opacity = ck.toFixed(3); cta.style.transform = `scale(${(0.9 + 0.1 * ck).toFixed(3)})`;
+};
+</script>
+</body>
+</html>

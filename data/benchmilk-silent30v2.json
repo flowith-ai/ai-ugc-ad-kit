@@ -1,0 +1,9 @@
+{
+ "title": "BENCHMILK · silent 30 s (two continuous shots, clean UGC text)",
+ "duration": 29.66, "fps": 24, "cuts": [0, 4.83, 14.83, 24.66],
+ "hook": {"t0": 0.3, "t1": 3.3, "en": "what I drink between sets", "zh": "组间休息，我喝这个"},
+ "notes": [{"t0": 19.4, "t1": 22.6, "en": "vanilla malt · 25 g protein a scoop", "zh": "香草麦芽味 · 每勺 25 克蛋白质"}],
+ "end": {"t0": 27.1, "en": "BENCHMILK whey protein", "zh": "BENCHMILK 乳清蛋白"},
+ "strings": {"en": {"ai": "AI-generated", "disclosure": "AI-generated · fictional brand"},
+             "zh": {"ai": "AI 生成", "disclosure": "AI 生成 · 虚构品牌"}}
+}

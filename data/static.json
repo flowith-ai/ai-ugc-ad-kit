@@ -1,0 +1,43 @@
+{
+ "picks": [
+  {
+   "id": "1-mopguy",
+   "t": 9.5,
+   "focusY": 0.3,
+   "en": "it's 1 am. it's just me and the mop guy.",
+   "zh": "凌晨 1 点，就剩我和拖地大叔。"
+  },
+  {
+   "id": "2-noclumps",
+   "t": 15.2,
+   "focusY": 0.42,
+   "en": "six shakes. no clumps. look.",
+   "zh": "摇六下，一点结块都没有。看。"
+  },
+  {
+   "id": "3-cereal",
+   "t": 21.1,
+   "focusY": 0.36,
+   "en": "tastes like the milk at the bottom of a cereal bowl.",
+   "zh": "喝起来像麦片碗底那口奶。"
+  }
+ ],
+ "sizes": [
+  [
+   1080,
+   1350
+  ],
+  [
+   1080,
+   1920
+  ]
+ ],
+ "chip": {
+  "en": "BENCHMILK · vanilla malt",
+  "zh": "BENCHMILK · 香草麦芽"
+ },
+ "disclosure": {
+  "en": "AI-generated · fictional brand",
+  "zh": "AI 生成 · 虚构品牌"
+ }
+}

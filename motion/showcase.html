@@ -1,0 +1,144 @@
+<!doctype html>
+<!-- 30 s launch film for the AI UGC Ad Kit: cuts land on the beat (120 BPM). renderAt(t) is a pure function of time.
+     window.setup(data, {ratio}) preloads the images; assets live in ../build-showcase/assets/. -->
+<html><head><meta charset="utf-8">
+<style>
+  @font-face { font-family: "Inter"; src: url("fonts/Inter.ttf"); font-weight: 100 900; }
+  :root { --L: 88px; --M: 46px; --S: 30px; --plate: rgba(12,12,12,.62); }
+  html, body { margin: 0; overflow: hidden; background: #0d0d0d; }
+  body { font-family: "Inter", sans-serif; color: #fff; -webkit-font-smoothing: antialiased; position: relative; }
+  body.r9x16 { width: 1080px; height: 1920px; } body.r16x9 { width: 1920px; height: 1080px; }
+  .sec { position: absolute; inset: 0; display: none; overflow: hidden; }
+  img { display: block; }
+  .plate { background: var(--plate); border-radius: 14px; padding: 10px 22px 12px; }
+  .lab { position: absolute; font-size: var(--S); font-weight: 500; }
+  .lab small { font-weight: 400; opacity: .75; margin-left: 10px; }
+  /* S1 grid + title */
+  #s1 .grid { position: absolute; inset: 0; display: grid; }
+  body.r9x16 #s1 .grid { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(5, 1fr); }
+  body.r16x9 #s1 .grid { grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(3, 1fr); }
+  #s1 .grid img { width: 100%; height: 100%; object-fit: cover; }
+  .title { position: absolute; left: 0; right: 0; display: flex; justify-content: center; }
+  .title .plate { font-size: var(--L); font-weight: 500; letter-spacing: -0.01em; }
+  body.r9x16 #s1 .title { top: 860px; } body.r16x9 #s1 .title { top: 470px; }
+  .w { display: inline-block; }
+  /* S2 boards */
+  #s2 .bg { position: absolute; inset: -60px; width: calc(100% + 120px); height: calc(100% + 120px); object-fit: cover; filter: blur(36px) brightness(.55); }
+  #s2 .board { position: absolute; }
+  body.r16x9 #s2 .board { left: 0; top: 0; width: 1920px; } body.r16x9 #s2 .stk { display: none; }
+  /* 9:16 re-flows the landscape board: three views on top, face + scene below */
+  body.r9x16 #s2 .board { display: none; }
+  #s2 .stk { position: absolute; left: 0; top: 190px; width: 1080px; height: 1459px; transform-origin: 50% 50%; }
+  #s2 .stk img { position: absolute; object-fit: cover; }
+  #s2 .stk .views { left: 0; top: 0; width: 1080px; height: 913px; }
+  #s2 .stk .face { left: 0; top: 919px; width: 537px; height: 540px; }
+  #s2 .stk .scene { left: 543px; top: 919px; width: 537px; height: 540px; }
+  body.r9x16 #s2 .lab { left: 64px; top: 1702px; } body.r16x9 #s2 .lab { left: 48px; bottom: 44px; }
+  /* S3 views + scene */
+  #s3 .views, #s3 .scene { position: absolute; object-fit: cover; }
+  body.r9x16 #s3 .views { left: 0; top: 0; width: 1080px; height: 1000px; object-position: 50% 30%; }
+  body.r9x16 #s3 .scene { left: 0; top: 1008px; width: 1080px; height: 912px; }
+  body.r16x9 #s3 .views { left: 0; top: 0; width: 1180px; height: 1080px; }
+  body.r16x9 #s3 .scene { left: 1188px; top: 0; width: 732px; height: 1080px; }
+  #s3 .cap { position: absolute; font-size: var(--M); font-weight: 500; }
+  body.r9x16 #s3 .cap { left: 64px; bottom: 120px; } body.r16x9 #s3 .cap { left: 48px; bottom: 44px; }
+  /* S4 prompts */
+  #s4 .pic { position: absolute; object-fit: cover; }
+  body.r9x16 #s4 .pic { left: 0; top: 0; width: 1080px; height: 1060px; }
+  body.r16x9 #s4 .pic { left: 0; top: 0; width: 820px; height: 1080px; }
+  #s4 .txt { position: absolute; }
+  body.r9x16 #s4 .txt { left: 64px; right: 64px; top: 1120px; } body.r16x9 #s4 .txt { left: 900px; right: 80px; top: 170px; }
+  #s4 .head { font-size: var(--S); font-weight: 500; opacity: .7; letter-spacing: .04em; margin-bottom: 26px; }
+  #s4 .body { font-size: 40px; font-weight: 400; line-height: 1.38; min-height: 280px; }
+  #s4 .line { font-size: var(--S); font-weight: 400; margin-top: 26px; opacity: .85; }
+  #s4 .sect { position: absolute; font-size: var(--M); font-weight: 500; }
+  body.r9x16 #s4 .sect { left: 64px; bottom: 90px; } body.r16x9 #s4 .sect { left: 900px; bottom: 80px; }
+  /* S5 wall */
+  #s5 .wall { position: absolute; left: 0; top: 0; display: grid; gap: 2px; transform-origin: 0 0; }
+  body.r9x16 #s5 .wall { grid-template-columns: repeat(10, 106.2px); grid-auto-rows: 94.3px; }
+  body.r16x9 #s5 .wall { grid-template-columns: repeat(20, 94.1px); grid-auto-rows: 106px; }
+  #s5 .wall img { width: 100%; height: 100%; object-fit: cover; }
+  #s5 .title { top: 50%; transform: translateY(-50%); }
+  #s5 .title .plate { font-size: var(--M); }
+  /* S6 end */
+  #s6 { background: #0d0d0d; }
+  #s6 .stack { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; }
+  #s6 .a { font-size: var(--L); font-weight: 500; } #s6 .b { font-size: var(--M); font-weight: 400; margin-top: 18px; opacity: .9; }
+  #s6 .c { font-size: var(--S); font-weight: 400; margin-top: 44px; opacity: .85; } #s6 .d { font-size: var(--S); font-weight: 400; margin-top: 16px; opacity: .6; }
+</style></head>
+<body>
+  <div id="s1" class="sec"><div class="grid"></div><div class="title"><div class="plate"></div></div></div>
+  <div id="s2" class="sec"><img class="bg"><img class="board"><div class="stk"><img class="views"><img class="face"><img class="scene"></div><div class="lab plate"></div></div>
+  <div id="s3" class="sec"><img class="views"><img class="scene"><div class="cap plate"></div></div>
+  <div id="s4" class="sec"><img class="pic"><div class="txt"><div class="head"></div><div class="body"></div><div class="line"></div></div><div class="sect"></div></div>
+  <div id="s5" class="sec"><div class="wall"></div><div class="title"><div class="plate"></div></div></div>
+  <div id="s6" class="sec"><div class="stack"><div class="a"></div><div class="b"></div><div class="c"></div><div class="d"></div></div></div>
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const ease = x => { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const easeOut = x => 1 - Math.pow(1 - clamp(x), 3);
+const A = '../build-showcase/assets/';
+const CAT = { fitness: 'fitness', skincare: 'skincare', food: 'food', tech: 'tech', travel: 'travel', fashion: 'fashion', home: 'home', office: 'office', creative: 'creative', sports: 'sports' };
+let D, R, grid = [];
+const load = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(i); i.src = src; });
+window.setup = async (data, opts) => {
+  D = data; R = opts.ratio; document.body.className = `r${R}`;
+  // S1: grid of faces; tiles swap on the half-beat in a fixed order
+  const n = R === '9x16' ? 15 : 18, g = $('#s1 .grid');
+  for (let k = 0; k < n; k++) { const im = document.createElement('img'); im.src = A + 'faces/' + D.all[(k * 37) % D.all.length] + '.jpg'; g.appendChild(im); grid.push(im); }
+  $('#s1 .plate').innerHTML = D.text.title.split(' ').map(w => `<span class="w">${w}</span>`).join(' ');
+  // S5 wall
+  const wall = $('#s5 .wall');
+  for (const id of D.all) { const im = document.createElement('img'); im.src = A + 'faces/' + id + '.jpg'; wall.appendChild(im); }
+  $('#s5 .plate').textContent = D.text.s5;
+  $('#s6 .a').textContent = D.text.end1; $('#s6 .b').textContent = D.text.end2; $('#s6 .c').textContent = D.text.end3; $('#s6 .d').textContent = D.text.disc;
+  $('#s3 .cap').textContent = D.text.s3; $('#s4 .sect').textContent = D.text.s4;
+  // preload everything the film shows
+  const srcs = [...D.all.map(i => A + 'faces/' + i + '.jpg'), ...D.s2.flatMap(b => ['boards', 'views', 'scenes'].map(d => A + d + '/' + b.id + '.jpg')),
+    ...D.s3.flatMap(b => [A + 'views/' + b.id + '.jpg', A + 'scenes/' + b.id + '.jpg']), ...D.s4.map(p => A + 'scenes/' + p.persona + '.jpg')];
+  await Promise.all(srcs.map(load)); await document.fonts.load('500 88px Inter'); await document.fonts.ready;
+};
+const setSrc = (el, src) => { if (el.getAttribute('src') !== src) el.setAttribute('src', src); };
+window.renderAt = t => {
+  const S = D.sections, beat = 60 / D.bpm;
+  const sec = Math.max(...S.map((s, i) => t >= s - 1e-6 ? i : 0));
+  document.querySelectorAll('.sec').forEach((el, i) => el.style.display = i === sec ? 'block' : 'none');
+  if (sec === 0) {
+    const step = Math.floor(t / (beat / 2));
+    grid.forEach((im, k) => { const id = D.all[(k * 37 + 7 * Math.floor((step + k * 3) / 4)) % D.all.length]; setSrc(im, A + 'faces/' + id + '.jpg'); });
+    $('#s1 .plate').querySelectorAll('.w').forEach((w, i) => { const k = easeOut((t - 0.15 - i * beat / 2) / 0.18); w.style.opacity = k; w.style.transform = `translateY(${(1 - k) * 14}px)`; });
+    $('#s1 .plate').style.opacity = clamp((t - 0.1) / 0.15);
+  } else if (sec === 1) {
+    const k = Math.min(D.s2.length - 1, Math.floor((t - S[1]) / beat)), b = D.s2[k];
+    setSrc($('#s2 .bg'), A + 'boards/' + b.id + '.jpg');
+    if (R === '9x16') { setSrc($('#s2 .stk .views'), A + 'views/' + b.id + '.jpg'); setSrc($('#s2 .stk .face'), A + 'faces/' + b.id + '.jpg'); setSrc($('#s2 .stk .scene'), A + 'scenes/' + b.id + '.jpg'); }
+    else setSrc($('#s2 .board'), A + 'boards/' + b.id + '.jpg');
+    $('#s2 .lab').innerHTML = `${b.name}<small>${b.id} · ${CAT[b.cat]}</small>`;
+    const z = 1 + 0.025 * ((t - S[1]) % beat) / beat;  // tiny push-in inside each beat
+    $(R === '9x16' ? '#s2 .stk' : '#s2 .board').style.transform = `scale(${z})`;
+  } else if (sec === 2) {
+    const k = Math.min(D.s3.length - 1, Math.floor((t - S[2]) / (2 * beat))), b = D.s3[k];
+    setSrc($('#s3 .views'), A + 'views/' + b.id + '.jpg'); setSrc($('#s3 .scene'), A + 'scenes/' + b.id + '.jpg');
+    $('#s3 .cap').style.opacity = clamp((t - S[2]) / 0.2) * (1 - clamp((t - S[2] - 2.6) / 0.2));
+  } else if (sec === 3) {
+    const per = 3 * beat, k = Math.min(D.s4.length - 1, Math.floor((t - S[3]) / per)), p = D.s4[k], lt = t - S[3] - k * per;
+    setSrc($('#s4 .pic'), A + 'scenes/' + p.persona + '.jpg');
+    $('#s4 .head').textContent = `${p.prompt} · ${p.category.replace(/-/g, ' ')} · ${p.hook.replace(/-/g, ' ')}`;
+    const chars = Math.floor(clamp(lt / 0.9) * p.text.length);   // typed in under a second
+    $('#s4 .body').textContent = p.text.slice(0, chars);
+    $('#s4 .line').textContent = p.line ? `“${p.line}”` : '';
+    $('#s4 .line').style.opacity = clamp((lt - 0.9) / 0.2) * 0.85;
+  } else if (sec === 4) {
+    const lt = t - S[4], z = 4.2 - 3.2 * ease(lt / 3.2);   // from one face to the whole wall
+    const wall = $('#s5 .wall'), W = R === '9x16' ? 1080 : 1920, H = R === '9x16' ? 1920 : 1080;
+    const fx = W * 0.47, fy = H * 0.46;                       // zoom about a point near the middle
+    wall.style.transform = `translate(${fx - fx * z}px, ${fy - fy * z}px) scale(${z})`;
+    const o = clamp((lt - 3.3) / 0.25); $('#s5 .title').style.opacity = o;
+  } else {
+    const lt = t - S[5];
+    ['.a', '.b', '.c', '.d'].forEach((s, i) => { const k = easeOut((lt - 0.1 - i * 0.18) / 0.3); const el = $('#s6 ' + s); el.style.opacity = k * (s === '.d' ? .6 : 1); el.style.transform = `translateY(${(1 - k) * 12}px)`; });
+  }
+};
+</script>
+</body></html>

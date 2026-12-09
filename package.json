@@ -1,0 +1,11 @@
+{
+  "name": "ai-ugc-ad-kit",
+  "private": true,
+  "type": "module",
+  "description": "Open kit for AI UGC video ads: 200 fictional AI creators, 1,000 shot-ready prompts, and code-driven captions/motion.",
+  "dependencies": {
+    "playwright-core": "^1.65.2"
+  },
+  "license": "MIT",
+  "repository": "github:flowith-ai/ai-ugc-ad-kit"
+}

@@ -1,0 +1,86 @@
+{
+ "fps": 24,
+ "segments": [
+  {
+   "id": "c1",
+   "src": "media/muse/c1-pro-v1.mp4",
+   "in": 0.0,
+   "out": 5.0,
+   "gainDb": 10,
+   "note": "professional version: calm strict alternating curls, eyes on the working arm, sets both dumbbells down, stands and looks at the lens. Muse audio is very quiet (-38 LUFS), so +10 dB"
+  },
+  {
+   "id": "c2",
+   "src": "media/muse/c2-v1.mp4",
+   "in": 1.3,
+   "out": 7.0
+  },
+  {
+   "id": "c3",
+   "src": "media/muse/c3-v1.mp4",
+   "in": 0.0,
+   "out": 6.0
+  },
+  {
+   "id": "c4",
+   "src": "media/muse/c4-v1.mp4",
+   "in": 0.4,
+   "out": 6.9
+  },
+  {
+   "id": "c5",
+   "src": "media/muse/c5-v1.mp4",
+   "in": 0.0,
+   "out": 3.15,
+   "hold": 3.0,
+   "holdBlur": true
+  }
+ ],
+ "audioFixes": [
+  {
+   "note": "C3: the shaker rattle landed while he twists the cap; move it onto the visible shakes",
+   "seg": "c3",
+   "type": "move",
+   "from": [
+    2.2,
+    3.15
+   ],
+   "to": 0.78,
+   "duckFrom": [
+    2.15,
+    3.2
+   ],
+   "duck": 0.12
+  },
+  {
+   "note": "C5: 'next set.' was spoken after Muse cut to another gym; place it while his head is down",
+   "seg": "c5",
+   "type": "move",
+   "from": [
+    4.88,
+    5.45
+   ],
+   "to": 2.9,
+   "duckFrom": [
+    4.8,
+    6.0
+   ],
+   "duck": 0.0
+  },
+  {
+   "note": "C5: timer beep made in code",
+   "seg": "c5",
+   "type": "beep",
+   "at": 1.34
+  },
+  {
+   "note": "C5 hold: ambience from right after the cut, faded",
+   "seg": "c5",
+   "type": "holdAudio",
+   "from": [
+    3.15,
+    4.8
+   ]
+  }
+ ]
+}

@@ -1,0 +1,10 @@
+{
+ "fps": 24, "xfade": 0.17,
+ "note": "30 s silent cut v2: two continuous 15 s shots. Training: next-set take + 10 s continued from its last frame. Shake: 10 s take + 5 s continued from its last frame. Each continuation starts from the previous clip's last frame; a 4-frame cross-fade hides the small re-framing.",
+ "groups": [
+  [{"src": "media/muse/s3-nextset-v1.mp4", "in": 0.0, "out": 5.0, "gainDb": 12},
+   {"src": "media/muse/silent30-segA-v1.mp4", "in": 0.0, "out": 10.0, "gainDb": 12}],
+  [{"src": "media/muse/silent30-segB1-v1.mp4", "in": 0.0, "out": 10.0, "gainDb": 0},
+   {"src": "media/muse/silent30-segB2b-v1.mp4", "in": 0.0, "out": 5.0, "gainDb": 12}]
+ ]
+}
